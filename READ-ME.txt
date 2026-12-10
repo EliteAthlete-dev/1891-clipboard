@@ -1,0 +1,27 @@
+Coach's Clipboard: home-screen version for you and your staff
+
+This folder is the clipboard as a small web app. It installs on any iPhone or
+iPad home screen (iOS / iPadOS 15 or newer), works with no signal at all, and
+needs no Claude account. Each coach's plays stay on their own device.
+
+PUT IT ONLINE ONCE (any HTTPS web host works; GitHub Pages is free)
+1. Create a free GitHub account and a new public repository, e.g. "clipboard".
+2. Upload every file in this folder to it (Add file > Upload files).
+3. Settings > Pages > Source: "Deploy from a branch", branch "main", folder "/".
+4. After a minute your link appears, e.g. https://yourname.github.io/clipboard/
+
+EACH COACH, ON EACH iPHONE OR iPAD
+1. Open that link in Safari (not inside another app) while online.
+2. Tap Share > Add to Home Screen > Add.
+3. Open it from the home-screen icon from then on. It works offline.
+
+GIVE YOUR STAFF YOUR PLAYS
+- Whole playbook: Playbook > Share and back up > Copy playbook, then paste it
+  into a text to them. They open Playbook > Add plays, paste, and tap
+  "Add to my clipboard".
+- One play: open it, then Playbook > Send to a coach, and text it the same way.
+  Pasting the whole text message (with your note around it) is fine.
+
+UPDATING
+Replace the files on your host with a newer version. Each device picks up the
+update the next time it opens the clipboard with a signal.
