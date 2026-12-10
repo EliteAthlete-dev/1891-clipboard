@@ -144,7 +144,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </style>
 <style>#toast{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;max-width:min(92vw,520px);background:var(--sel);color:var(--selInk);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.25);text-align:center;pointer-events:none}</style>
 <div id="toast" role="status" hidden></div>
-<div id="mini"><button id="mTool" aria-label="Show tools"><svg><use id="mIcon" href="#i-move"/></svg><span id="mText">Move</span></button><span class="sp"></span><button id="mLineup" aria-label="Lineup and subs"><svg><use href="#i-team"/></svg></button><button id="mUndo" aria-label="Undo"><svg><use href="#i-undo"/></svg></button><button id="mWipe" aria-label="Wipe the board"><svg><use href="#i-wipe"/></svg></button></div>
+<div id="mini"><button id="mTool" aria-label="Show tools"><svg><use id="mIcon" href="#i-move"/></svg><span id="mText">Move</span></button><span class="sp"></span><button id="mLineup" aria-label="Lineup and subs"><svg><use href="#i-team"/></svg></button><button id="mUndo" aria-label="Undo"><svg><use href="#i-undo"/></svg></button><button id="mWipe" aria-label="Wipe the board. On the game board, tap twice for a fresh board"><svg><use href="#i-wipe"/></svg></button></div>
 
 <style>
 #tools{grid-area:tools;display:flex;justify-content:center;gap:2px;padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));}
@@ -426,8 +426,8 @@ function draw(){const p=P(),st=ST();if(courtKey!==p.court){courtKey=p.court;cons
 const later=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
 function render(){draw();const p=P(),board=p.id==='board';if(document.activeElement!==pname)pname.value=p.name||'';
  $('#steps').innerHTML=p.steps.map((s,i)=>`<button class="chip${i===S.step?' on':''}" data-step="${i}" aria-label="Step ${i+1}">${i+1}</button>`).join('')+`<button class="chip add" data-add="1">+ Step</button>`;
- $('#bDel').hidden=p.steps.length<2;$('#bRun').disabled=!canRun(p);$('#bUndo').disabled=$('#mUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;$('#mWipe').disabled=!ST().lines.length;pname.readOnly=board;
- $('#mIcon').setAttribute('href','#'+ICON[S.tool]);$('#mText').textContent=TNAME[S.tool]+(p.steps.length>1?` · Step ${S.step+1} of ${p.steps.length}`:'');$('#bWipe').disabled=!ST().lines.length;
+ $('#bDel').hidden=p.steps.length<2;$('#bRun').disabled=!canRun(p);$('#bUndo').disabled=$('#mUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;$('#mWipe').disabled=!canWipe(p);pname.readOnly=board;
+ $('#mIcon').setAttribute('href','#'+ICON[S.tool]);$('#mText').textContent=TNAME[S.tool]+(p.steps.length>1?` · Step ${S.step+1} of ${p.steps.length}`:'');$('#bWipe').disabled=!canWipe(p);
  $('#bAct').textContent=p.sample?'Save to playbook':board?'Save as play':'Use on game board';
  $('#bBoard').hidden=board;$('#bDef').setAttribute('aria-pressed',String(!!p.def));$('#bCourt').textContent=p.court==='full'?'Half court':'Full court';
  document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===S.tool)));
@@ -507,8 +507,16 @@ async function run(){const p=P();if(running||!canRun(p))return;forceHide();runni
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||running)return;if(b.dataset.add)addStep();else{S.step=+b.dataset.step;render()}});
 $('#bDel').onclick=()=>{const p=P();if(p.steps.length<2)return;snap();p.steps.splice(S.step,1);S.step=Math.max(0,S.step-1);changed()};
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#mUndo').onclick=undo;$('#mTool').onclick=()=>showBars('both');$('#bRun').onclick=run;
-const wipe=()=>{if(!ST().lines.length)return;snap();ST().lines=[];changed()};$('#bWipe').onclick=wipe;$('#mWipe').onclick=wipe;
 const SPOTS=[[250,345],[432,250],[68,250],[16,48],[345,112]];
+/* Game board: first tap wipes the arrows, second tap gives a fresh board (lineup names stay) */
+const FRESH=JSON.stringify(basePos(SPOTS));
+const isFresh=p=>p.steps.length===1&&!p.steps[0].lines.length&&!p.def&&p.court!=='full'&&JSON.stringify(p.steps[0].pos)===FRESH&&!Object.keys(NM(p)).length;
+const canWipe=p=>ST().lines.length>0||(p.id==='board'&&!isFresh(p));
+function clearAll(){const p=P();snap();p.steps=[{pos:basePos(SPOTS),lines:[]}];p.def=false;p.court='half';if(p.tnames)delete p.tnames[S.team];S.step=0;changed()}
+const wipe=()=>{const p=P(),board=p.id==='board';
+ if(ST().lines.length){snap();ST().lines=[];changed();if(board&&!isFresh(p))toast('Arrows wiped. Tap the trash again for a fresh board.')}
+ else if(board&&!isFresh(p)){clearAll();toast('Fresh board. Undo brings it back.')}};
+$('#bWipe').onclick=wipe;$('#mWipe').onclick=wipe;
 $('#bReset').onclick=()=>{snap();const st=ST(),d=P().def;st.pos=basePos(SPOTS);changed()};
 /* defense presets: [x,y] spots, or 'oN' to guard that offensive player */
 const DEFS=[
